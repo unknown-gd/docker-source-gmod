@@ -16,7 +16,7 @@
     "ghcr.io/unknown-gd/docker-source-gmod:latest": "ghcr.io/unknown-gd/docker-source-gmod:latest"
   },
   "file_denylist": [],
-  "startup": "./$( [[ \"${GMOD_ARCH:-x64}\" = \"x64\" ]] && printf %s 'srcds_run_x64' || printf %s 'srcds_run' ) -game garrysmod -console -port {{SERVER_PORT}} +ip 0.0.0.0 $( [ -n \"${WORKSHOP_ID}\" ] && printf %s \"+host_workshop_collection ${WORKSHOP_ID}\" ) +map {{SRCDS_MAP}} +gamemode {{GAMEMODE}} -strictportbind -norestart $( [ -n \"${STEAM_ACC}\" ] && printf %s \"+sv_setsteamaccount ${STEAM_ACC}\" ) +maxplayers {{MAX_PLAYERS}} -tickrate {{TICKRATE}} +developer {{GMOD_DEVELOPER}} $( [ \"${LUA_REFRESH}\" = \"1\" ] || printf %s '-disableluarefresh' )",
+  "startup": "./$( [[ \"${GMOD_ARCH:-1}\" = \"1\" ]] && printf %s 'srcds_run_x64' || printf %s 'srcds_run' ) -game garrysmod -console -port {{SERVER_PORT}} +ip 0.0.0.0 $( [ -n \"${WORKSHOP_ID}\" ] && printf %s \"+host_workshop_collection ${WORKSHOP_ID}\" ) +map {{SRCDS_MAP}} +gamemode {{GAMEMODE}} -strictportbind -norestart $( [ -n \"${STEAM_ACC}\" ] && printf %s \"+sv_setsteamaccount ${STEAM_ACC}\" ) +maxplayers {{MAX_PLAYERS}} -tickrate {{TICKRATE}} +developer {{GMOD_DEVELOPER}} $( [ \"${LUA_REFRESH}\" = \"1\" ] || printf %s '-disableluarefresh' )",
   "config": {
     "files": "{}",
     "startup": "{\r\n    \"done\": \"gameserver Steam ID\"\r\n}",
@@ -122,13 +122,13 @@
       "field_type": "text"
     },
     {
-      "name": "Runtime Architecture",
-      "description": "Select which server binary to launch.\\r\\n\\r\\n- x86: uses srcds_run (32-bit).\\r\\n- x64: uses srcds_run_x64 (64-bit).\\r\\n\\r\\nIf left as x86 while branch is x86-64, legacy behavior still prefers x64.",
+      "name": "Runtime Architecture (x64)",
+      "description": "Select which server binary to launch.\\r\\n\\r\\n- 1: uses srcds_run_x64 (64-bit).\\r\\n- 0: uses srcds_run (32-bit).",
       "env_variable": "GMOD_ARCH",
-      "default_value": "x64",
+      "default_value": "1",
       "user_viewable": true,
       "user_editable": true,
-      "rules": "required|in:x86,x64",
+      "rules": "required|boolean",
       "field_type": "text"
     },
     {

@@ -157,13 +157,13 @@ physics_reconcile_action() {
     fi
 }
 
-# Normalize requested runtime arch. Supports legacy x86-64 branch behavior.
+# Normalize requested runtime arch from boolean-style GMOD_ARCH:
+# 1 => x64, 0 => x86. Legacy x64/x86 string values still work for compatibility.
 gmod_runtime_arch() {
     local requested="${1:-}"
-    local branch="${2:-public}"
     case "$requested" in
-        x64|64) printf 'x64' ;;
-        x86|32) printf 'x86' ;;
+        1|true|x64|64) printf 'x64' ;;
+        0|false|x86|32) printf 'x86' ;;
         "")
             # Modern default: prefer 64-bit runtime unless explicitly overridden.
             printf 'x64'
