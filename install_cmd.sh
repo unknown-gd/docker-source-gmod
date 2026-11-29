@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 
 ## download and install steamcmd
 cd /tmp
@@ -36,7 +37,7 @@ cd /mnt/server/garrysmod/cfg
 
 if [ ! -f "server.cfg" ]; then
 
-echo '
+cat > server.cfg <<'EOF'
 hostname        "p1ka.eu - Public Server"
 sv_password     ""
 sv_loadingurl   ""
@@ -61,8 +62,9 @@ decalfrequency          12
 // Execute Ban Files - Please do not edit
 exec banned_ip.cfg
 exec banned_user.cfg
-' > server.cfg
+EOF
 
 fi
 
 mkdir -p /mnt/server/garrysmod/addons
+mkdir -p /mnt/server/garrysmod/lua/bin
