@@ -23,6 +23,7 @@ source /gmod-lib/gmod.sh
 # replacing the values.
 STARTUP="${STARTUP:-}"
 GMOD_BRANCH="${GMOD_BRANCH:-public}"
+GMOD_ARCH="${GMOD_ARCH:-}"
 PARSED=$(echo "${STARTUP}" | sed -e 's/{{/${/g' -e 's/}}/}/g' | eval echo "$(cat -)")
 
 # Defense in depth for eggs that still expand empty workshop/token vars into flags.
@@ -45,7 +46,8 @@ log() {
 mkdir -p /home/container/garrysmod/lua/bin
 mkdir -p /home/container/garrysmod/addons
 
-ARCH="$(gmod_module_arch "${GMOD_BRANCH:-public}")"
+RUNTIME_ARCH="$(gmod_runtime_arch "${GMOD_ARCH:-}" "${GMOD_BRANCH:-public}")"
+ARCH="$(gmod_module_arch "$RUNTIME_ARCH")"
 if [ "$ARCH" = "linux64" ]; then
     mkdir -p /home/container/bin/linux64
 else
@@ -217,6 +219,24 @@ sync_git_addons() {
 if [[ -f "$CONFIG_YML" ]]; then
     sync_git_addons
 fi
+
+guard_rubikon_wallbugfix() {
+    local autorun module disabled
+    autorun="/home/container/garrysmod/lua/autorun/server/rubikon_wallbugfix.lua"
+    module="/home/container/garrysmod/lua/bin/gmsv_wallbugfix_linux64.dll"
+
+    # Shim contract: autorun + native module. If module is missing, disable
+    # autorun to avoid crashing server startup.
+    if [[ -f "$autorun" && ! -s "$module" ]]; then
+        disabled="${autorun}.disabled"
+        if [[ ! -f "$disabled" ]]; then
+            mv "$autorun" "$disabled"
+            log "$Yellow" " Disabled rubikon wallbugfix autorun: missing gmsv_wallbugfix_linux64.dll"
+        fi
+    fi
+}
+
+guard_rubikon_wallbugfix
 
 get_github_asset_url() {
     local repo_path="$1"
@@ -526,9 +546,20 @@ EOF
         return 0
     fi
 
+    # install.sh can fail if stale links/files from previous runs conflict with
+    # link_tf2_names. Clean known problematic symlinks and retry once.
+    local bin64
+    bin64="/home/container/bin/linux64"
+    rm -f "${bin64}/libtier0.so" "${bin64}/libvstdlib.so" || true
+
     # Install. Safe to re-run every boot; re-applies after steamcmd restores IVP.
-    sh "${RUBIKON_SHIM_DIR}/install.sh" install /home/container "$RUBIKON_SO" \
-        || log "$Red" " Rubikon install failed, keeping default physics."
+    if ! sh "${RUBIKON_SHIM_DIR}/install.sh" install /home/container "$RUBIKON_SO"; then
+        log "$Yellow" " Rubikon install failed on first try; cleaning TF2 link names and retrying once..."
+        rm -f "${bin64}/libtier0.so" "${bin64}/libvstdlib.so" || true
+        if ! sh "${RUBIKON_SHIM_DIR}/install.sh" install /home/container "$RUBIKON_SO"; then
+            log "$Red" " Rubikon install failed, keeping default physics."
+        fi
+    fi
 }
 
 install_jolt() {

@@ -157,10 +157,35 @@ physics_reconcile_action() {
     fi
 }
 
-# Map GMOD_BRANCH to binary-module / plugin arch suffix used by GMod.
+# Normalize requested runtime arch. Supports legacy x86-64 branch behavior.
+gmod_runtime_arch() {
+    local requested="${1:-}"
+    local branch="${2:-public}"
+    case "$requested" in
+        x64|64) printf 'x64' ;;
+        x86|32) printf 'x86' ;;
+        "")
+            if [[ "$branch" == "x86-64" ]]; then
+                printf 'x64'
+            else
+                printf 'x86'
+            fi
+            ;;
+        *)
+            # Invalid values fall back to sane default.
+            if [[ "$branch" == "x86-64" ]]; then
+                printf 'x64'
+            else
+                printf 'x86'
+            fi
+            ;;
+    esac
+}
+
+# Map runtime arch to binary-module / plugin arch suffix used by GMod.
 gmod_module_arch() {
-    local branch="${1:-public}"
-    if [[ "$branch" == "x86-64" ]]; then
+    local runtime_arch="${1:-x86}"
+    if [[ "$runtime_arch" == "x64" ]]; then
         printf 'linux64'
     else
         printf 'linux'

@@ -8,6 +8,7 @@ Image: `ghcr.io/unknown-gd/docker-source-gmod:latest`
 
 - automatic git addon clone/update via `addons.yml` (auth for GitHub/GitLab/Bitbucket)
 - game branch selector (`public`, `dev`, `x86-64`)
+- runtime architecture switch (`GMOD_ARCH=x86|x64`)
 - optional SteamCMD validate on every start (`AUTO_UPDATE`)
 - physics engine selector (`havok`, `jolt`, `box3d`, `rubikon`) with clean switches back to stock
 - HTTP client selector (`gmod`, `chttp`, `reqwest`)

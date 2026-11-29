@@ -8,15 +8,12 @@
   "name": "garrysmod",
   "author": "ukdev@p1ka.eu",
   "description": "Garrys Mod, is a sandbox physics game on Source Engine by Valve.",
-  "features": [
-    "gsl_token",
-    "steam_disk_space"
-  ],
+  "features": ["gsl_token", "steam_disk_space"],
   "docker_images": {
     "ghcr.io/unknown-gd/docker-source-gmod:latest": "ghcr.io/unknown-gd/docker-source-gmod:latest"
   },
   "file_denylist": [],
-  "startup": "./$( [[ \"${GMOD_BRANCH}\" = \"x86-64\" ]] && printf %s 'srcds_run_x64' || printf %s 'srcds_run' ) -game garrysmod -console -port {{SERVER_PORT}} +ip 0.0.0.0 $( [ -n \"${WORKSHOP_ID}\" ] && printf %s \"+host_workshop_collection ${WORKSHOP_ID}\" ) +map {{SRCDS_MAP}} +gamemode {{GAMEMODE}} -strictportbind -norestart $( [ -n \"${STEAM_ACC}\" ] && printf %s \"+sv_setsteamaccount ${STEAM_ACC}\" ) +maxplayers {{MAX_PLAYERS}} -tickrate {{TICKRATE}} +developer {{GMOD_DEVELOPER}} $( [ \"${LUA_REFRESH}\" = \"1\" ] || printf %s '-disableluarefresh' )",
+  "startup": "./$( [[ \"${GMOD_ARCH}\" = \"x64\" ]] && printf %s 'srcds_run_x64' || printf %s 'srcds_run' ) -game garrysmod -console -port {{SERVER_PORT}} +ip 0.0.0.0 $( [ -n \"${WORKSHOP_ID}\" ] && printf %s \"+host_workshop_collection ${WORKSHOP_ID}\" ) +map {{SRCDS_MAP}} +gamemode {{GAMEMODE}} -strictportbind -norestart $( [ -n \"${STEAM_ACC}\" ] && printf %s \"+sv_setsteamaccount ${STEAM_ACC}\" ) +maxplayers {{MAX_PLAYERS}} -tickrate {{TICKRATE}} +developer {{GMOD_DEVELOPER}} $( [ \"${LUA_REFRESH}\" = \"1\" ] || printf %s '-disableluarefresh' )",
   "config": {
     "files": "{}",
     "startup": "{\r\n    \"done\": \"gameserver Steam ID\"\r\n}",
@@ -113,12 +110,22 @@
     },
     {
       "name": "Game Branch",
-      "description": "x86-64 (Chromium + 64-bit binaries): The recommended branch for most players. It bypasses the 4GB RAM limit of the 32-bit version, significantly reducing crashing when running heavy addons.\r\n\r\ndev (Development branch): The bleeding-edge beta. It receives daily, untested changes directly from the developers and is intended mainly for add-on creators rather than casual players.\r\n\r\npublic (Main / Default): The standard live version of the game. If you do not select any beta in Steam, you are playing on this branch.",
+      "description": "x86-64 (Chromium + 64-bit binaries): The recommended branch for most players. It bypasses the 4GB RAM limit of the 32-bit version, significantly reducing crashing when running heavy addons.\r\n\r\ndev (Development branch): The bleeding-edge beta. It receives daily, untested changes directly from the developers and is intended mainly for add-on creators rather than casual players.\r\n\r\npublic (Main / Default): The standard live version of the game. If you do not select any beta in Steam, you are playing on this branch.\\r\\n\\r\\nNote: x86-64 branch remains for legacy compatibility; runtime architecture is controlled by GMOD_ARCH.",
       "env_variable": "GMOD_BRANCH",
       "default_value": "public",
       "user_viewable": true,
       "user_editable": true,
       "rules": "required|in:public,dev,x86-64",
+      "field_type": "text"
+    },
+    {
+      "name": "Runtime Architecture",
+      "description": "Select which server binary to launch.\\r\\n\\r\\n- x86: uses srcds_run (32-bit).\\r\\n- x64: uses srcds_run_x64 (64-bit).\\r\\n\\r\\nIf left as x86 while branch is x86-64, legacy behavior still prefers x64.",
+      "env_variable": "GMOD_ARCH",
+      "default_value": "x64",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|in:x86,x64",
       "field_type": "text"
     },
     {
