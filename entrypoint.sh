@@ -433,6 +433,27 @@ RUBIKON_DIR="/home/container/.rubikon"
 RUBIKON_SHIM_DIR="${RUBIKON_DIR}/vphysics-rubikon-shim"
 RUBIKON_SO="${RUBIKON_DIR}/tf2/bin/linux64/vphysics_rubikon.so"
 
+find_rubikon_so() {
+    local found
+    found="$(find "${RUBIKON_DIR}" -type f -name 'vphysics_rubikon.so' 2>/dev/null | head -n1 || true)"
+    if [[ -n "$found" ]]; then
+        printf '%s' "$found"
+    fi
+}
+
+download_rubikon_from_tf2() {
+    local filelist="$1"
+    local appid="$2"
+    local outdir="$3"
+
+    if DepotDownloader -app "$appid" -os linux -osarch 64 \
+        -filelist "$filelist" \
+        -dir "$outdir"; then
+        return 0
+    fi
+    return 1
+}
+
 rubikon_uninstall() {
     # Only act if a Rubikon install is present (the shim keeps an IVP backup).
     if [ -f "/home/container/bin/linux64/vphysics_srv_ivp.so" ] && [ -f "${RUBIKON_SHIM_DIR}/install.sh" ]; then
@@ -450,14 +471,39 @@ rubikon_install() {
     log "$Green" " Installing Rubikon Physics Engine..."
     mkdir -p "$RUBIKON_DIR"
 
-    # Fetch vphysics_rubikon.so from the TF2 dedicated server.
-    # Only downloads the library, not the whole server.
+    # Fetch vphysics_rubikon.so from TF2.
+    # We try dedicated-server depots first, then a client-depot fallback.
     if [ ! -f "$RUBIKON_SO" ] || $AUTO_UPDATE_ON; then
-        echo 'regex:^bin/linux64/vphysics_rubikon\.so$' > "${RUBIKON_DIR}/filelist.txt"
-        if ! DepotDownloader -app 232250 -os linux -osarch 64 \
-            -filelist "${RUBIKON_DIR}/filelist.txt" \
-            -dir "${RUBIKON_DIR}/tf2"; then
-            log "$Yellow" " Failed to download vphysics_rubikon.so from TF2."
+        local found_so
+        found_so="$(find_rubikon_so)"
+
+        if [[ -z "$found_so" ]]; then
+            cat > "${RUBIKON_DIR}/filelist_ds.txt" <<'EOF'
+bin/linux64/vphysics_rubikon.so
+tf/bin/linux64/vphysics_rubikon.so
+regex:vphysics_rubikon\.so$
+EOF
+            if ! download_rubikon_from_tf2 "${RUBIKON_DIR}/filelist_ds.txt" 232250 "${RUBIKON_DIR}/tf2"; then
+                log "$Yellow" " Dedicated TF2 depots did not provide vphysics_rubikon.so, trying TF2 client depots..."
+            fi
+            found_so="$(find_rubikon_so)"
+        fi
+
+        if [[ -z "$found_so" ]]; then
+            cat > "${RUBIKON_DIR}/filelist_client.txt" <<'EOF'
+bin/linux64/vphysics_rubikon.so
+regex:vphysics_rubikon\.so$
+EOF
+            if ! download_rubikon_from_tf2 "${RUBIKON_DIR}/filelist_client.txt" 440 "${RUBIKON_DIR}/tf2-client"; then
+                log "$Yellow" " TF2 client fallback also failed for vphysics_rubikon.so."
+            fi
+            found_so="$(find_rubikon_so)"
+        fi
+
+        if [[ -n "$found_so" ]]; then
+            mkdir -p "$(dirname "$RUBIKON_SO")"
+            cp -f "$found_so" "$RUBIKON_SO"
+            log "$Green" " Using rubikon library from: $found_so"
         fi
     fi
 
