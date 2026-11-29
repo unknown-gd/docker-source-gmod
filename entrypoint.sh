@@ -62,7 +62,7 @@ fi
 NEED_GAME_UPDATE=false
 if $AUTO_UPDATE_ON; then
     NEED_GAME_UPDATE=true
-elif [ "$ARCH" = "linux64" ] && [ ! -f "/home/container/srcds_run_x64" ]; then
+elif [ "$ARCH" = "linux64" ] && [ ! -f "/home/container/srcds_run64" ]; then
     NEED_GAME_UPDATE=true
 elif [ "$ARCH" = "linux" ] && [ ! -f "/home/container/srcds_run" ]; then
     NEED_GAME_UPDATE=true
