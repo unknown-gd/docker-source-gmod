@@ -165,19 +165,12 @@ gmod_runtime_arch() {
         x64|64) printf 'x64' ;;
         x86|32) printf 'x86' ;;
         "")
-            if [[ "$branch" == "x86-64" ]]; then
-                printf 'x64'
-            else
-                printf 'x86'
-            fi
+            # Modern default: prefer 64-bit runtime unless explicitly overridden.
+            printf 'x64'
             ;;
         *)
             # Invalid values fall back to sane default.
-            if [[ "$branch" == "x86-64" ]]; then
-                printf 'x64'
-            else
-                printf 'x86'
-            fi
+            printf 'x64'
             ;;
     esac
 }

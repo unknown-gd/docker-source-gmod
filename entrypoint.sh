@@ -225,13 +225,17 @@ guard_rubikon_wallbugfix() {
     autorun="/home/container/garrysmod/lua/autorun/server/rubikon_wallbugfix.lua"
     module="/home/container/garrysmod/lua/bin/gmsv_wallbugfix_linux64.dll"
 
-    # Shim contract: autorun + native module. If module is missing, disable
-    # autorun to avoid crashing server startup.
-    if [[ -f "$autorun" && ! -s "$module" ]]; then
+    # Shim contract is linux64-only. Disable autorun if runtime is not x64, or
+    # if the expected native module is missing, to avoid startup hard-crash.
+    if [[ -f "$autorun" && ( "$ARCH" != "linux64" || ! -s "$module" ) ]]; then
         disabled="${autorun}.disabled"
         if [[ ! -f "$disabled" ]]; then
             mv "$autorun" "$disabled"
-            log "$Yellow" " Disabled rubikon wallbugfix autorun: missing gmsv_wallbugfix_linux64.dll"
+            if [[ "$ARCH" != "linux64" ]]; then
+                log "$Yellow" " Disabled rubikon wallbugfix autorun: runtime is not linux64"
+            else
+                log "$Yellow" " Disabled rubikon wallbugfix autorun: missing gmsv_wallbugfix_linux64.dll"
+            fi
         fi
     fi
 }
@@ -597,6 +601,10 @@ case "$DESIRED_PHYSICS" in
     box3d) install_box3d ;;
     rubikon) rubikon_install ;;
 esac
+
+# Re-check at the end of physics/module mutations: steamcmd/update/install steps
+# may have created or removed wallbugfix files after the early guard.
+guard_rubikon_wallbugfix
 
 printf '%s\n' "$DESIRED_PHYSICS" > "$PHYSICS_STAMP"
 
