@@ -255,6 +255,69 @@ install_module() {
     install_vdf "$name" "$is_enabled" "$is_plugin"
 }
 
+# Rubikon via https://github.com/KabanFriends/vphysics-rubikon-shim
+RUBIKON_DIR="/home/container/.rubikon"
+RUBIKON_SHIM_DIR="${RUBIKON_DIR}/vphysics-rubikon-shim"
+RUBIKON_SO="${RUBIKON_DIR}/tf2/bin/linux64/vphysics_rubikon.so"
+
+rubikon_uninstall() {
+    # Only act if a Rubikon install is present (the shim keeps an IVP backup).
+    if [ -f "/home/container/bin/linux64/vphysics_srv_ivp.so" ] && [ -f "${RUBIKON_SHIM_DIR}/install.sh" ]; then
+        echo -e "${Default}[${Cyan}p1ka.eu${Default}]${Yellow} Removing Rubikon, restoring IVP physics..."
+        sh "${RUBIKON_SHIM_DIR}/install.sh" uninstall /home/container || true
+    fi
+}
+
+rubikon_install() {
+    if [ "$GMOD_BRANCH" != "dev" ]; then
+        echo -e "${Default}[${Cyan}p1ka.eu${Default}]${Red} Rubikon needs the 'dev' game branch (current: ${GMOD_BRANCH}), keeping default physics."
+        return 0
+    fi
+
+    echo -e "${Default}[${Cyan}p1ka.eu${Default}]${Green} Installing Rubikon Physics Engine..."
+    mkdir -p "$RUBIKON_DIR"
+
+    # Fetch vphysics_rubikon.so from the TF2 dedicated server.
+    # Only downloads the library, not the whole server.
+    if [ ! -f "$RUBIKON_SO" ] || [ "${AUTO_UPDATE}" = "1" ]; then
+        echo 'regex:^bin/linux64/vphysics_rubikon\.so$' > "${RUBIKON_DIR}/filelist.txt"
+        if ! DepotDownloader -app 232250 -os linux -osarch 64 \
+            -filelist "${RUBIKON_DIR}/filelist.txt" \
+            -dir "${RUBIKON_DIR}/tf2"; then
+            echo -e "${Default}[${Cyan}p1ka.eu${Default}]${Yellow} Failed to download vphysics_rubikon.so from TF2."
+        fi
+    fi
+
+    if [ ! -f "$RUBIKON_SO" ]; then
+        echo -e "${Default}[${Cyan}p1ka.eu${Default}]${Red} vphysics_rubikon.so not found (you can place it manually at ${RUBIKON_SO}), keeping default physics."
+        return 0
+    fi
+
+    # Fetch & build the shim.
+    if [ -d "${RUBIKON_SHIM_DIR}/.git" ]; then
+        git -C "$RUBIKON_SHIM_DIR" fetch --depth 1 origin \
+            && git -C "$RUBIKON_SHIM_DIR" reset --hard FETCH_HEAD \
+            || echo -e "${Default}[${Cyan}p1ka.eu${Default}]${Yellow} Could not update rubikon shim, using cached copy."
+    else
+        git clone --depth 1 https://github.com/KabanFriends/vphysics-rubikon-shim.git "$RUBIKON_SHIM_DIR" || return 0
+    fi
+
+    if ! make -C "$RUBIKON_SHIM_DIR"; then
+        echo -e "${Default}[${Cyan}p1ka.eu${Default}]${Red} Failed to build rubikon shim, keeping default physics."
+        return 0
+    fi
+
+    # Install. Safe to re-run every boot; re-applies after steamcmd restores IVP.
+    sh "${RUBIKON_SHIM_DIR}/install.sh" install /home/container "$RUBIKON_SO" \
+        || echo -e "${Default}[${Cyan}p1ka.eu${Default}]${Red} Rubikon install failed, keeping default physics."
+}
+
+if [ "${GMOD_PHYSICS_ENGINE}" = "rubikon" ]; then
+    rubikon_install
+else
+    rubikon_uninstall
+fi
+
 # https://github.com/RaphaelIT7/VPhysics-Jolt
 if [ "${GMOD_PHYSICS_ENGINE}" = "jolt" ]; then
     echo -e "${Default}[${Cyan}p1ka.eu${Default}]${Green} Installing Jolt Physics Engine..."

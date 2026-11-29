@@ -13,7 +13,7 @@ RUN dpkg --add-architecture i386 && \
     netcat-traditional \
     tar unzip git curl \
     ca-certificates \
-    gcc g++ gdb \
+    gcc g++ gdb make \
     net-tools \
     iproute2 \
     tzdata \
@@ -42,6 +42,12 @@ RUN dpkg --add-architecture i386 && \
 # https://github.com/mikefarah/yq / https://hub.docker.com/r/mikefarah/yq
 COPY --from=docker.io/mikefarah/yq:4 /usr/bin/yq /usr/bin/yq
 RUN chmod +x /usr/bin/yq
+
+# https://github.com/SteamRE/DepotDownloader (used to fetch vphysics_rubikon.so from TF2)
+RUN curl -fsSL -o /tmp/dd.zip https://github.com/SteamRE/DepotDownloader/releases/latest/download/DepotDownloader-linux-x64.zip && \
+    unzip -oq /tmp/dd.zip -d /usr/local/bin && \
+    chmod +x /usr/local/bin/DepotDownloader && \
+    rm -f /tmp/dd.zip
 
 USER container
 ENV USER=container HOME=/home/container

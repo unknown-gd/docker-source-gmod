@@ -140,12 +140,12 @@
     },
     {
       "name": "Physics Engine",
-      "description": "Select a physics engine for the game; the selected engine will be loaded when the server starts.\r\n\r\n- https:\/\/github.com\/RaphaelIT7\/VPhysics-Jolt\r\n- https:\/\/github.com\/Asphaltian\/VPhysics-Box3D",
+      "description": "Select a physics engine for the game; the selected engine will be loaded when the server starts.\r\n\r\n- https:\/\/github.com\/RaphaelIT7\/VPhysics-Jolt\r\n- https:\/\/github.com\/Asphaltian\/VPhysics-Box3D\r\n- rubikon: TF2's Rubikon (Source 2) physics, via https:\/\/github.com\/KabanFriends\/vphysics-rubikon-shim (requires the 'dev' game branch)",
       "env_variable": "GMOD_PHYSICS_ENGINE",
       "default_value": "havok",
       "user_viewable": true,
       "user_editable": true,
-      "rules": "required|in:havok,jolt,box3d",
+      "rules": "required|in:havok,jolt,box3d,rubikon",
       "field_type": "text"
     },
     {
