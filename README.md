@@ -55,6 +55,10 @@ addons:
       token: env:GITHUB_TOKEN
 ```
 
+For a private GitHub addon, create a fine-grained personal access token with access to the addon repository and **Contents: Read-only** permission. `env:GITHUB_TOKEN` refers to the container environment variable named `GITHUB_TOKEN`.
+
+In Pterodactyl, set the token under the server's **Startup** tab in the admin panel. If the variable is missing on an existing egg, add `GITHUB_TOKEN` to the egg's **Variables** tab with a blank default, rules `nullable|string`, and user visibility and editing disabled. Set the value on the individual server, then restart it. For standalone Docker, pass `GITHUB_TOKEN` in the container environment.
+
 ## Notes
 
 - HolyLib on 32-bit (`public` / `dev`) installs `ghostinj.dll` and appends `-usegh` when needed.

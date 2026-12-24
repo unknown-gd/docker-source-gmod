@@ -32,6 +32,16 @@
   },
   "variables": [
     {
+      "name": "GitHub Addon Token",
+      "description": "Optional read-only GitHub token for private addons that use env:GITHUB_TOKEN in addons.yml.",
+      "env_variable": "GITHUB_TOKEN",
+      "default_value": "",
+      "user_viewable": false,
+      "user_editable": false,
+      "rules": "nullable|string",
+      "field_type": "text"
+    },
+    {
       "name": "Map",
       "description": "The default map for the server.",
       "env_variable": "SRCDS_MAP",

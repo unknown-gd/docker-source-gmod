@@ -157,6 +157,10 @@ sync_git_addons() {
 
         token="$(resolve_token "$token_raw")"
 
+        if [[ "$auth_type" == github && "$token_raw" == env:* && -z "$token" ]]; then
+            log "$Yellow" " GitHub token lookup failed for ${repo_name}. Set the token in the server environment and use 'env:VARIABLE_NAME' in addons.yml."
+        fi
+
         extraheader=()
         if [[ -n "$token" ]]; then
             case "$auth_type" in
